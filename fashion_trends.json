@@ -1,0 +1,11 @@
+{
+  "colors": ["pink", "red", "blue", "yellow", "chartreuse"],
+  "categories": ["jacket", "trench"],
+  "color_pairs": [
+    ["black", "pink"],
+    ["white", "pink"],
+    ["black", "red"],
+    ["white", "blue"],
+    ["black", "yellow"]
+  ]
+}
