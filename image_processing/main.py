@@ -1,6 +1,7 @@
 import os
 import json
 import cv2
+import tensorflow as tf
 import numpy as np
 import joblib
 import requests
@@ -9,6 +10,10 @@ from fastapi import FastAPI, UploadFile, File, Form, Body
 from typing import List
 from recommendation.stylist_explanation import generate_outfit_explanation
 from recommendation.outfit_engine import generate_top_combinations
+
+color_model = tf.keras.models.load_model("color_model.h5")
+
+color_classes = ['black','blue','brown','green','orange','red','violet','white','yellow']
 
 app = FastAPI()
 
@@ -192,6 +197,7 @@ def classify_clothing_from_image(image_path):
     return category, confidence
 
 
+
 def detect_color(image_path):
 
     img = cv2.imread(image_path)
@@ -201,45 +207,24 @@ def detect_color(image_path):
 
     img = cv2.resize(img,(200,200))
 
-    # ortadaki kıyafet bölgesi
-    center = img[60:140,60:140]
+    crop = img[60:140,60:140]
 
-    pixels = center.reshape((-1,3))
+    # parlaklık hesapla
+    brightness = np.mean(crop)
 
-    avg = np.mean(pixels, axis=0)
-
-    b,g,r = avg
-
-    # siyah
-    if r < 50 and g < 50 and b < 50:
+    # gerçekten siyah mı kontrol
+    if brightness < 50:
         return "black"
 
-    # beyaz
-    if r > 200 and g > 200 and b > 200:
-        return "white"
+    crop = cv2.resize(crop,(64,64))
+    crop = crop/255.0
+    crop = np.expand_dims(crop,0)
 
-    # gri
-    if abs(r-g) < 20 and abs(r-b) < 20:
-        return "gray"
+    pred = color_model.predict(crop)
 
-    # kırmızı
-    if r > 150 and g < 100 and b < 100:
-        return "red"
+    index = np.argmax(pred)
 
-    # mavi
-    if b > 150 and r < 100:
-        return "blue"
-
-    # yeşil
-    if g > 150 and r < 100:
-        return "green"
-
-    # pembe
-    if r > 200 and b > 150:
-        return "pink"
-
-    return "unknown"
-
+    return color_classes[index]
 
 def recommend_outfit(category, color):
     if category == "shirt" and color == "pink":
